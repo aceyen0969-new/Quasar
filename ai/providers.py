@@ -73,7 +73,7 @@ GROQ_MODEL = "openai/gpt-oss-120b"
 # GEMINI NORMAL CHAT
 # =========================================================
 
-async def ask_gemini(prompt):
+async def ask_gemini(prompt, system_prompt=None):
 
     if gemini_client is None:
         raise RuntimeError(
@@ -83,7 +83,8 @@ async def ask_gemini(prompt):
     response = await asyncio.to_thread(
         gemini_client.models.generate_content,
         model=GEMINI_MODEL,
-        contents=prompt
+        contents=prompt,
+        config={"system_instruction": system_prompt} if system_prompt else None
     )
 
     if not response.text:
@@ -126,7 +127,7 @@ async def ask_gemini_json(prompt):
 # CLAUDE NORMAL CHAT
 # =========================================================
 
-async def ask_claude(prompt):
+async def ask_claude(prompt, system_prompt=None):
 
     if anthropic_client is None:
         raise RuntimeError(
@@ -137,7 +138,7 @@ async def ask_claude(prompt):
         anthropic_client.messages.create,
         model=CLAUDE_MODEL,
         max_tokens=2048,
-        system=(
+        system=system_prompt or (
             "You are the AI Server Assistant inside a Discord server.\n\n"
             "Answer the user's request directly and naturally.\n"
             "Use the server information supplied in the prompt.\n"
@@ -244,7 +245,7 @@ async def ask_claude_json(prompt):
 # OPENROUTER NORMAL CHAT
 # =========================================================
 
-async def ask_openrouter(prompt):
+async def ask_openrouter(prompt, system_prompt=None):
 
     if openrouter_client is None:
         raise RuntimeError(
@@ -257,7 +258,7 @@ async def ask_openrouter(prompt):
         messages=[
             {
                 "role": "system",
-                "content": """
+                "content": system_prompt or """
 You are the AI Server Assistant inside a Discord server.
 
 Your job is to directly answer the user's question using
@@ -370,7 +371,7 @@ Follow the exact JSON structure requested by the user.
 # GROQ NORMAL CHAT
 # =========================================================
 
-async def ask_groq(prompt):
+async def ask_groq(prompt, system_prompt=None):
 
     if groq_client is None:
         raise RuntimeError(
@@ -383,7 +384,7 @@ async def ask_groq(prompt):
         messages=[
             {
                 "role": "system",
-                "content": (
+                "content": system_prompt or (
                     "You are a helpful Discord server assistant. "
                     "Answer the user's request directly and naturally. "
                     "Do not output safety classifications, "
