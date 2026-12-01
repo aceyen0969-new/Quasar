@@ -140,8 +140,14 @@ async def ask_ai(prompt, history=None, system_prompt=None):
         print(f"Timeout: {timeout} seconds")
 
         try:
+            provider_call = (
+                provider_function(full_prompt, system_prompt=system_prompt)
+                if system_prompt
+                else provider_function(full_prompt)
+            )
+
             answer = await asyncio.wait_for(
-                provider_function(full_prompt, system_prompt=system_prompt),
+                provider_call,
                 timeout=timeout
             )
 
