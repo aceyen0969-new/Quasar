@@ -87,7 +87,7 @@ the same assistant throughout.
 """
 
 
-async def ask_ai(prompt, history=None):
+async def ask_ai(prompt, history=None, system_prompt=None):
     global gemini_quota_reset_time
 
     if history is None:
@@ -141,7 +141,7 @@ async def ask_ai(prompt, history=None):
 
         try:
             answer = await asyncio.wait_for(
-                provider_function(full_prompt),
+                provider_function(full_prompt, system_prompt=system_prompt),
                 timeout=timeout
             )
 
