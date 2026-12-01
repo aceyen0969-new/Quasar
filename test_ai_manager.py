@@ -36,6 +36,32 @@ class TestAIManager(unittest.TestCase):
 
         self.run_async(scenario())
 
+    def test_custom_system_prompt_is_forwarded(self):
+        async def scenario():
+            provider = AsyncMock(return_value="Website response")
+
+            with (
+                patch.object(
+                    manager,
+                    "PROVIDERS",
+                    [("Groq", provider)],
+                ),
+                patch.object(manager, "is_available", return_value=True),
+                patch.object(manager, "mark_success"),
+            ):
+                result = await manager.ask_ai(
+                    "test",
+                    system_prompt="You are the ACE website assistant.",
+                )
+
+                self.assertEqual(result["answer"], "Website response")
+                provider.assert_awaited_once_with(
+                    "test",
+                    system_prompt="You are the ACE website assistant.",
+                )
+
+        self.run_async(scenario())
+
     def test_falls_back_after_provider_failure(self):
         async def scenario():
             groq = AsyncMock(
