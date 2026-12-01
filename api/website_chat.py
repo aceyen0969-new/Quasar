@@ -179,6 +179,11 @@ async def website_chat_handler(request):
     answer = result.get("answer")
 
     if not answer:
+        provider_errors = result.get("errors", [])
+        request.app.logger.error(
+            "All website AI providers failed: %s",
+            provider_errors,
+        )
         return web.json_response(
             {"error": "Quasar is temporarily unavailable. Please try again."},
             status=503,
