@@ -34,6 +34,9 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 
 
 def _client_key(request):
+    forwarded_for = request.headers.get("X-Forwarded-For", "")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip() or request.remote or "unknown"
     return request.remote or "unknown"
 
 
@@ -65,10 +68,13 @@ def _check_rate_limit(client_key):
         for key in expired_keys:
             RATE_LIMITS.pop(key, None)
 
+        while len(RATE_LIMITS) > 2000:
+            RATE_LIMITS.pop(next(iter(RATE_LIMITS)), None)
+
     return True, 0
 
 
-def _get_session(session_id):
+def _get_session(session_id, client_key):
     now = time.time()
 
     expired = [
@@ -82,7 +88,7 @@ def _get_session(session_id):
 
     if session_id:
         session = CHAT_SESSIONS.get(session_id)
-        if session:
+        if session and session["client_key"] == client_key:
             session["updated_at"] = now
             return session_id, session
 
@@ -97,6 +103,7 @@ def _get_session(session_id):
     session = {
         "history": [],
         "updated_at": now,
+        "client_key": client_key,
     }
     CHAT_SESSIONS[new_id] = session
 
@@ -154,7 +161,7 @@ async def website_chat_handler(request):
             status=400,
         )
 
-    conversation_id, session = _get_session(session_id)
+    conversation_id, session = _get_session(session_id, client_key)
 
     try:
         result = await ask_ai(
