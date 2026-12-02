@@ -235,13 +235,24 @@ async def website_chat_handler(request):
     conversation_id, session = _get_session(session_id, client_key)
     system_prompt = _build_website_system_prompt()
 
+    try:
+        await asyncio.wait_for(AI_SEMAPHORE.acquire(), timeout=0.25)
+    except asyncio.TimeoutError:
+        return web.json_response(
+            {"error": "Quasar is handling several requests. Please try again shortly."},
+            status=503,
+            headers={"Retry-After": "2"},
+        )
+
     budget_allowed, budget_result = reserve_request(
         prompt,
         session["history"],
         system_prompt,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
     )
 
     if not budget_allowed:
+        AI_SEMAPHORE.release()
         request.app.logger.warning(
             "Public chat request rejected by usage guard: %s",
             budget_result,
@@ -250,15 +261,6 @@ async def website_chat_handler(request):
             {"error": "Quasar has reached its current usage limit. Please try again later."},
             status=429,
             headers={"Retry-After": "60"},
-        )
-
-    try:
-        await asyncio.wait_for(AI_SEMAPHORE.acquire(), timeout=0.25)
-    except asyncio.TimeoutError:
-        return web.json_response(
-            {"error": "Quasar is handling several requests. Please try again shortly."},
-            status=503,
-            headers={"Retry-After": "2"},
         )
 
     try:
