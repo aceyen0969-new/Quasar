@@ -25,7 +25,7 @@ PROVIDERS = [
 
 
 PROVIDER_TIMEOUTS = {
-    "Gemini": 5,
+    "Gemini": 20,
     "Claude": 5,
     "OpenRouter": 8,
     "Groq": 10
