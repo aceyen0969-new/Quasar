@@ -3,62 +3,89 @@
     {
       "name": "HTML5",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "CSS3",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "JavaScript",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "Python",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio", "Quasar"]
+      "used_in": [
+        "ACE Portfolio",
+        "Quasar"
+      ]
     },
     {
       "name": "Flask",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "aiohttp",
       "status": "actively_used",
-      "used_in": ["Quasar website chat API"]
+      "used_in": [
+        "Quasar website chat API"
+      ]
     },
     {
       "name": "C++",
       "status": "actively_used",
-      "used_in": ["Quasar language detection engine"]
+      "used_in": [
+        "Quasar language detection engine",
+        "Quasar native website chat security engine"
+      ]
     },
     {
       "name": "Gunicorn",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "Render",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio", "Quasar website chat API"]
+      "used_in": [
+        "ACE Portfolio",
+        "Quasar website chat API"
+      ]
     },
     {
       "name": "GitHub API",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio"]
+      "used_in": [
+        "ACE Portfolio"
+      ]
     },
     {
       "name": "Resend",
       "status": "actively_used",
-      "used_in": ["ACE Portfolio contact form"]
+      "used_in": [
+        "ACE Portfolio contact form"
+      ]
     },
     {
       "name": "Google Gemini API",
       "status": "actively_used",
-      "used_in": ["Quasar website chat API"]
+      "used_in": [
+        "Quasar website chat API"
+      ]
     }
   ],
   "currently_learning": [
@@ -88,13 +115,29 @@
       "name": "ACE Portfolio",
       "status": "deployed",
       "description": "A personal developer portfolio with project showcases, an animated interface, a rotating code console, a contact form, and a public Quasar AI chat.",
-      "technologies": ["HTML5", "CSS3", "vanilla JavaScript", "Python", "Flask", "Gunicorn", "Render", "GitHub API", "Resend"]
+      "technologies": [
+        "HTML5",
+        "CSS3",
+        "vanilla JavaScript",
+        "Python",
+        "Flask",
+        "Gunicorn",
+        "Render",
+        "GitHub API",
+        "Resend"
+      ]
     },
     {
       "name": "Quasar",
       "status": "in_development",
-      "description": "An AI assistant project with a Discord bot and a separate public website chat service.",
-      "technologies": ["Python", "aiohttp", "C++", "Google Gemini API", "Render"]
+      "description": "An AI assistant project with a Discord bot and a separate public website chat service, supported by a native C++ request-analysis module and Python-based usage controls.",
+      "technologies": [
+        "Python",
+        "aiohttp",
+        "C++",
+        "Google Gemini API",
+        "Render"
+      ]
     }
   ]
 }
