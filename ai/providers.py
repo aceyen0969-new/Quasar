@@ -48,6 +48,16 @@ OPENROUTER_MODEL = "openrouter/free"
 GROQ_MODEL = "openai/gpt-oss-120b"
 
 
+def provider_is_configured(provider_name):
+    clients = {
+        "Gemini": gemini_client,
+        "Claude": anthropic_client,
+        "OpenRouter": openrouter_client,
+        "Groq": groq_client
+    }
+    return clients.get(provider_name) is not None
+
+
 async def ask_gemini(prompt, system_prompt=None, max_output_tokens=None):
     if gemini_client is None:
         raise RuntimeError("Gemini API key is not configured.")
