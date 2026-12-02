@@ -4,6 +4,7 @@ from aiohttp import web
 
 from api.website_chat import website_chat_handler
 from api.provider_diagnostics import (
+    gemini_diagnostic_handler,
     groq_diagnostic_handler,
     openrouter_diagnostic_handler,
 )
@@ -52,6 +53,7 @@ def create_app():
     )
     app["allowed_origins"] = _allowed_origins()
     app.router.add_get("/api/health", health_handler)
+    app.router.add_post("/api/diagnostics/gemini", gemini_diagnostic_handler)
     app.router.add_post("/api/diagnostics/groq", groq_diagnostic_handler)
     app.router.add_post("/api/diagnostics/openrouter", openrouter_diagnostic_handler)
     app.router.add_post("/api/website-chat", website_chat_handler)
