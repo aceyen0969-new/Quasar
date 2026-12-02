@@ -4,7 +4,6 @@ import time
 
 from ai.providers import (
     ask_gemini,
-    ask_claude,
     ask_openrouter,
     ask_groq,
     provider_is_configured
@@ -21,7 +20,6 @@ from ai.health import (
 
 PROVIDERS = [
     ("Gemini", ask_gemini),
-    ("Claude", ask_claude),
     ("OpenRouter", ask_openrouter),
     ("Groq", ask_groq)
 ]
@@ -29,8 +27,7 @@ PROVIDERS = [
 
 PROVIDER_TIMEOUTS = {
     "Gemini": 20,
-    "Claude": 5,
-    "OpenRouter": 8,
+    "OpenRouter": 10,
     "Groq": 10
 }
 
