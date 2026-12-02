@@ -6,6 +6,16 @@
 #include <unordered_set>
 #include <vector>
 
+static int set_owned(PyObject* dictionary, const char* key, PyObject* value) {
+    if (!value) {
+        return -1;
+    }
+
+    const int result = PyDict_SetItemString(dictionary, key, value);
+    Py_DECREF(value);
+    return result;
+}
+
 static PyObject* analyze_text(PyObject*, PyObject* args) {
     PyObject* text = nullptr;
 
@@ -21,9 +31,7 @@ static PyObject* analyze_text(PyObject*, PyObject* args) {
     Py_ssize_t digit_count = 0;
     Py_ssize_t symbol_count = 0;
     Py_ssize_t repeated_character_count = 0;
-    Py_ssize_t token_count = 0;
     Py_ssize_t maximum_token_length = 0;
-    Py_ssize_t current_token_length = 0;
 
     Py_UCS4 previous_character = 0;
     bool has_previous_character = false;
@@ -51,10 +59,7 @@ static PyObject* analyze_text(PyObject*, PyObject* args) {
             ++symbol_count;
         }
 
-        if (
-            has_previous_character &&
-            character == previous_character
-        ) {
+        if (has_previous_character && character == previous_character) {
             ++repeated_character_count;
         }
 
@@ -83,7 +88,7 @@ static PyObject* analyze_text(PyObject*, PyObject* args) {
         );
     }
 
-    token_count = static_cast<Py_ssize_t>(tokens.size());
+    const Py_ssize_t token_count = static_cast<Py_ssize_t>(tokens.size());
 
     std::unordered_set<std::u32string> unique_tokens(
         tokens.begin(),
@@ -112,31 +117,36 @@ static PyObject* analyze_text(PyObject*, PyObject* args) {
         return nullptr;
     }
 
-    PyDict_SetItemString(result, "text_length", PyLong_FromSsize_t(length));
-    PyDict_SetItemString(result, "token_count", PyLong_FromSsize_t(token_count));
-    PyDict_SetItemString(result, "max_token_length", PyLong_FromSsize_t(maximum_token_length));
-    PyDict_SetItemString(result, "unique_token_ratio", PyFloat_FromDouble(unique_token_ratio));
-    PyDict_SetItemString(result, "repeated_token_ratio", PyFloat_FromDouble(repeated_token_ratio));
-    PyDict_SetItemString(
-        result,
-        "repeated_character_ratio",
-        PyFloat_FromDouble(static_cast<double>(repeated_character_count) / safe_length)
-    );
-    PyDict_SetItemString(
-        result,
-        "alphanumeric_ratio",
-        PyFloat_FromDouble(static_cast<double>(alphanumeric_count) / safe_length)
-    );
-    PyDict_SetItemString(
-        result,
-        "digit_ratio",
-        PyFloat_FromDouble(static_cast<double>(digit_count) / safe_length)
-    );
-    PyDict_SetItemString(
-        result,
-        "symbol_ratio",
-        PyFloat_FromDouble(static_cast<double>(symbol_count) / safe_length)
-    );
+    if (
+        set_owned(result, "text_length", PyLong_FromSsize_t(length)) < 0 ||
+        set_owned(result, "token_count", PyLong_FromSsize_t(token_count)) < 0 ||
+        set_owned(result, "max_token_length", PyLong_FromSsize_t(maximum_token_length)) < 0 ||
+        set_owned(result, "unique_token_ratio", PyFloat_FromDouble(unique_token_ratio)) < 0 ||
+        set_owned(result, "repeated_token_ratio", PyFloat_FromDouble(repeated_token_ratio)) < 0 ||
+        set_owned(
+            result,
+            "repeated_character_ratio",
+            PyFloat_FromDouble(static_cast<double>(repeated_character_count) / safe_length)
+        ) < 0 ||
+        set_owned(
+            result,
+            "alphanumeric_ratio",
+            PyFloat_FromDouble(static_cast<double>(alphanumeric_count) / safe_length)
+        ) < 0 ||
+        set_owned(
+            result,
+            "digit_ratio",
+            PyFloat_FromDouble(static_cast<double>(digit_count) / safe_length)
+        ) < 0 ||
+        set_owned(
+            result,
+            "symbol_ratio",
+            PyFloat_FromDouble(static_cast<double>(symbol_count) / safe_length)
+        ) < 0
+    ) {
+        Py_DECREF(result);
+        return nullptr;
+    }
 
     return result;
 }
