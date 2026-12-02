@@ -4,35 +4,112 @@ import time
 
 from ai.providers import (
     ask_gemini,
-    ask_claude,
     ask_openrouter,
-    ask_groq
+    ask_groq,
+    provider_is_configured
 )
 
 from ai.health import (
     mark_success,
     mark_failure,
-    is_available
+    is_available,
+    mark_not_configured,
+    get_status
 )
 
 
 PROVIDERS = [
     ("Gemini", ask_gemini),
-    ("Claude", ask_claude),
     ("OpenRouter", ask_openrouter),
     ("Groq", ask_groq)
 ]
 
 
 PROVIDER_TIMEOUTS = {
-    "Gemini": 5,
-    "Claude": 5,
-    "OpenRouter": 8,
+    "Gemini": 20,
+    "OpenRouter": 10,
     "Groq": 10
 }
 
 
 gemini_quota_reset_time = 0
+_health_check_lock = asyncio.Lock()
+_health_check_completed = False
+
+
+async def check_provider_health(force=False):
+    global _health_check_completed
+
+    if _health_check_completed and not force:
+        return get_status()
+
+    async with _health_check_lock:
+        if _health_check_completed and not force:
+            return get_status()
+
+        print("----------------------------------------")
+        print("Running initial AI provider availability check...")
+
+        async def probe(provider_name, provider_function):
+            if not provider_is_configured(provider_name):
+                mark_not_configured(provider_name)
+                print(f"{provider_name}: not configured")
+                return
+
+            try:
+                response = await asyncio.wait_for(
+                    provider_function(
+                        "Reply with exactly OK.",
+                        system_prompt=(
+                            "You are Quasar's provider connectivity check. "
+                            "Reply with exactly OK."
+                        ),
+                        max_output_tokens=8
+                    ),
+                    timeout=15
+                )
+
+                if not isinstance(response, str) or not response.strip():
+                    raise RuntimeError("Empty provider health response")
+
+                mark_success(provider_name)
+                print(f"{provider_name}: online")
+            except Exception as error:
+                mark_failure(provider_name, 60)
+                print(
+                    f"{provider_name}: offline "
+                    f"({type(error).__name__})"
+                )
+
+        await asyncio.gather(
+            *(probe(name, function) for name, function in PROVIDERS)
+        )
+
+        statuses = get_status()
+        online = [
+            name for name, status in statuses.items()
+            if status["status"] == "online"
+        ]
+        offline = [
+            name for name, status in statuses.items()
+            if status["status"] == "offline"
+        ]
+        unconfigured = [
+            name for name, status in statuses.items()
+            if status["status"] == "not_configured"
+        ]
+
+        print("Initial AI provider availability check complete.")
+        print(f"Online: {', '.join(online) if online else 'None'}")
+        print(f"Offline: {', '.join(offline) if offline else 'None'}")
+        print(
+            "Not configured: "
+            f"{', '.join(unconfigured) if unconfigured else 'None'}"
+        )
+        print("----------------------------------------")
+
+        _health_check_completed = True
+        return statuses
 
 
 def extract_retry_seconds(error_text):
@@ -87,7 +164,12 @@ the same assistant throughout.
 """
 
 
-async def ask_ai(prompt, history=None):
+async def ask_ai(
+    prompt,
+    history=None,
+    system_prompt=None,
+    max_output_tokens=None,
+):
     global gemini_quota_reset_time
 
     if history is None:
@@ -140,8 +222,22 @@ async def ask_ai(prompt, history=None):
         print(f"Timeout: {timeout} seconds")
 
         try:
+            provider_kwargs = {}
+
+            if system_prompt is not None:
+                provider_kwargs["system_prompt"] = system_prompt
+
+            if max_output_tokens is not None:
+                provider_kwargs["max_output_tokens"] = max_output_tokens
+
+            provider_call = (
+                provider_function(full_prompt, **provider_kwargs)
+                if provider_kwargs
+                else provider_function(full_prompt)
+            )
+
             answer = await asyncio.wait_for(
-                provider_function(full_prompt),
+                provider_call,
                 timeout=timeout
             )
 

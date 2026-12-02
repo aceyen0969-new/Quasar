@@ -1,52 +1,59 @@
 import time
 
 
+PROVIDER_NAMES = ("Gemini", "Claude", "OpenRouter", "Groq")
+
 providers = {
-    "Gemini": {
+    name: {
         "status": "unknown",
         "available": False,
-        "retry_at": 0
-    },
-    "Claude": {
-        "status": "unknown",
-        "available": False,
-        "retry_at": 0
-    },
-    "OpenRouter": {
-        "status": "unknown",
-        "available": False,
-        "retry_at": 0
-    },
-    "Groq": {
-        "status": "unknown",
-        "available": False,
+        "configured": None,
         "retry_at": 0
     }
+    for name in PROVIDER_NAMES
 }
+
+
+def mark_not_configured(provider_name):
+    if provider_name not in providers:
+        return
+
+    providers[provider_name].update({
+        "status": "not_configured",
+        "available": False,
+        "configured": False,
+        "retry_at": 0
+    })
 
 
 def mark_success(provider_name):
     if provider_name not in providers:
         return
 
-    providers[provider_name]["status"] = "online"
-    providers[provider_name]["available"] = True
-    providers[provider_name]["retry_at"] = 0
+    providers[provider_name].update({
+        "status": "online",
+        "available": True,
+        "configured": True,
+        "retry_at": 0
+    })
 
 
 def mark_failure(provider_name, retry_seconds=None):
     if provider_name not in providers:
         return
 
-    providers[provider_name]["status"] = "offline"
-    providers[provider_name]["available"] = False
+    retry_at = (
+        time.time() + retry_seconds
+        if retry_seconds is not None and retry_seconds > 0
+        else 0
+    )
 
-    if retry_seconds is not None and retry_seconds > 0:
-        providers[provider_name]["retry_at"] = (
-            time.time() + retry_seconds
-        )
-    else:
-        providers[provider_name]["retry_at"] = 0
+    providers[provider_name].update({
+        "status": "offline",
+        "available": False,
+        "configured": True,
+        "retry_at": retry_at
+    })
 
 
 def is_available(provider_name):
@@ -54,6 +61,9 @@ def is_available(provider_name):
         return False
 
     provider = providers[provider_name]
+
+    if provider["status"] == "not_configured":
+        return False
 
     if provider["status"] == "unknown":
         return True
@@ -73,22 +83,16 @@ def is_available(provider_name):
 
 
 def any_provider_available():
-    for provider_name in providers:
-        provider = providers[provider_name]
-
-        if provider["status"] == "online":
-            if is_available(provider_name):
-                return True
-
-    return False
+    return any(
+        provider["status"] == "online" and is_available(name)
+        for name, provider in providers.items()
+    )
 
 
 def get_status():
     result = {}
 
-    for provider_name in providers:
-        provider = providers[provider_name]
-
+    for provider_name, provider in providers.items():
         if (
             provider["retry_at"] > 0
             and time.time() >= provider["retry_at"]
@@ -98,6 +102,7 @@ def get_status():
             provider["retry_at"] = 0
 
         result[provider_name] = {
+            "configured": provider["configured"],
             "available": provider["available"],
             "status": provider["status"]
         }
@@ -106,7 +111,4 @@ def get_status():
 
 
 def get_ai_status():
-    if any_provider_available():
-        return "online"
-
-    return "offline"
+    return "online" if any_provider_available() else "offline"

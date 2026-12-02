@@ -1,0 +1,175 @@
+{
+  "tech_stack": [
+    {
+      "name": "HTML5",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "CSS3",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "Python",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio",
+        "Quasar"
+      ]
+    },
+    {
+      "name": "Flask",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "aiohttp",
+      "status": "actively_used",
+      "used_in": [
+        "Quasar website chat API"
+      ]
+    },
+    {
+      "name": "C++",
+      "status": "actively_used",
+      "used_in": [
+        "Quasar language detection engine",
+        "Quasar native website chat security engine"
+      ]
+    },
+    {
+      "name": "Gunicorn",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "Render",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio",
+        "Quasar website chat API"
+      ]
+    },
+    {
+      "name": "GitHub API",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio"
+      ]
+    },
+    {
+      "name": "Resend",
+      "status": "actively_used",
+      "used_in": [
+        "ACE Portfolio contact form"
+      ]
+    },
+    {
+      "name": "Google Gemini API",
+      "status": "actively_used",
+      "used_in": [
+        "Quasar website chat API"
+      ]
+    }
+  ],
+  "currently_learning": [
+    {
+      "name": "React",
+      "status": "currently_learning",
+      "note": "A learning focus for expanding frontend development skills. It is not currently used by the ACE Portfolio website."
+    }
+  ],
+  "planned_learning": [],
+  "skills": [
+    {
+      "name": "JavaScript",
+      "status": "has_worked_with"
+    },
+    {
+      "name": "Python",
+      "status": "has_worked_with"
+    },
+    {
+      "name": "C++",
+      "status": "has_worked_with"
+    }
+  ],
+  "projects": [
+    {
+      "name": "ACE Portfolio",
+      "status": "deployed",
+      "description": "A personal developer portfolio with project showcases, an animated interface, a rotating code console, a contact form, and a public Quasar AI chat.",
+      "technologies": [
+        "HTML5",
+        "CSS3",
+        "vanilla JavaScript",
+        "Python",
+        "Flask",
+        "Gunicorn",
+        "Render",
+        "GitHub API",
+        "Resend"
+      ]
+    },
+    {
+      "name": "Quasar",
+      "status": "in_development",
+      "description": "An AI assistant project with a Discord bot and a separate public website chat service, supported by a native C++ request-analysis module and Python-based usage controls.",
+      "technologies": [
+        "Python",
+        "aiohttp",
+        "C++",
+        "Google Gemini API",
+        "Render"
+      ]
+    }
+  ],
+  "ai_provider_architecture": {
+    "fallback_order": [
+      "Gemini",
+      "Claude",
+      "OpenRouter",
+      "Groq"
+    ],
+    "purpose": "Quasar can route requests across these integrated AI providers when earlier providers are unavailable.",
+    "status_rule": "Integration does not guarantee live availability. Use the runtime provider health snapshot to report online, offline, not_configured, or unknown accurately.",
+    "providers": [
+      {
+        "name": "Google Gemini",
+        "service": "Gemini API",
+        "role": "Primary provider"
+      },
+      {
+        "name": "Anthropic Claude",
+        "service": "Anthropic API",
+        "role": "Fallback provider"
+      },
+      {
+        "name": "OpenRouter",
+        "service": "OpenRouter API",
+        "role": "Fallback provider"
+      },
+      {
+        "name": "Groq",
+        "service": "Groq API",
+        "role": "Fallback provider"
+      }
+    ]
+  }
+}

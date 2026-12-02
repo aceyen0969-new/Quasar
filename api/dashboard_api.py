@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from aiohttp import ClientSession, ClientTimeout, web
 
 from ai.health import get_status
+from api.website_chat import website_chat_handler
 from analytics.database import (
     get_daily_activity,
     get_message_count,
@@ -105,8 +106,13 @@ async def cors_middleware(request, handler):
         except web.HTTPException as error:
             response = error
 
-    if origin and origin == allowed_origin:
-        response.headers["Access-Control-Allow-Origin"] = allowed_origin
+    allowed_origins = {
+        allowed_origin,
+        *request.app["website_origins"],
+    }
+
+    if origin and origin in allowed_origins:
+        response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Methods"] = (
             "GET, POST, OPTIONS"
         )
@@ -554,6 +560,7 @@ async def start_dashboard_api(bot):
         owner_id = ""
 
     app = web.Application(
+        client_max_size=16 * 1024,
         middlewares=[
             cors_middleware,
             authentication_middleware,
@@ -563,6 +570,11 @@ async def start_dashboard_api(bot):
     app["bot"] = bot
     app["auth_mode"] = auth_mode
     app["frontend_origin"] = frontend_origin
+    app["website_origins"] = {
+        origin.strip().rstrip("/")
+        for origin in _env("QUASAR_WEBSITE_ORIGINS", _env("QUASAR_WEBSITE_ORIGIN")).split(",")
+        if origin.strip()
+    }
     app["public_api_url"] = public_api_url
     app["owner_id"] = owner_id
     app["sessions"] = {}
@@ -570,6 +582,7 @@ async def start_dashboard_api(bot):
     app["oauth_states"] = {}
 
     app.router.add_get("/api/health", health_handler)
+    app.router.add_post("/api/website-chat", website_chat_handler)
     app.router.add_get("/api/dashboard", dashboard_handler)
     app.router.add_get("/api/auth/login", oauth_login_handler)
     app.router.add_get("/api/auth/callback", oauth_callback_handler)
