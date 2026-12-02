@@ -10,6 +10,41 @@ class TestAIManager(unittest.TestCase):
     def run_async(self, coroutine):
         return asyncio.run(coroutine)
 
+    def test_initial_provider_health_probe_checks_all_integrations(self):
+        async def scenario():
+            gemini = AsyncMock(return_value="OK")
+            claude = AsyncMock(side_effect=RuntimeError("provider unavailable"))
+            openrouter = AsyncMock(return_value="OK")
+            groq = AsyncMock(return_value="OK")
+
+            with (
+                patch.object(
+                    manager,
+                    "PROVIDERS",
+                    [
+                        ("Gemini", gemini),
+                        ("Claude", claude),
+                        ("OpenRouter", openrouter),
+                        ("Groq", groq),
+                    ],
+                ),
+                patch.object(manager, "provider_is_configured", return_value=True),
+                patch.object(manager, "mark_success") as success,
+                patch.object(manager, "mark_failure") as failure,
+                patch.object(manager, "get_status", return_value={}),
+            ):
+                await manager.check_provider_health(force=True)
+
+                self.assertEqual(success.call_count, 3)
+                failure.assert_called_once_with("Claude", 60)
+
+                for provider in (gemini, claude, openrouter, groq):
+                    provider.assert_awaited_once()
+
+            manager._health_check_completed = False
+
+        self.run_async(scenario())
+
     def test_first_provider_success(self):
         async def scenario():
             with (
