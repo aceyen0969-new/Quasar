@@ -68,8 +68,8 @@ Be friendly, concise, practical, and professional. Use Markdown when it improves
 """
 
 
-CHAT_SESSIONS = {{}}
-RATE_LIMITS = {{}}
+CHAT_SESSIONS = {}
+RATE_LIMITS = {}
 
 SESSION_TTL_SECONDS = 1800
 MAX_SESSIONS = 300
@@ -146,11 +146,11 @@ def _get_session(session_id, client_key):
         CHAT_SESSIONS.pop(oldest_id, None)
 
     new_id = secrets.token_urlsafe(24)
-    session = {{
+    session = {
         "history": [],
         "updated_at": now,
         "client_key": client_key,
-    }}
+    }
     CHAT_SESSIONS[new_id] = session
 
     return new_id, session
@@ -162,22 +162,22 @@ async def website_chat_handler(request):
 
     if not allowed:
         return web.json_response(
-            {{"error": "You're sending messages too quickly. Please wait a moment."}},
+            {"error": "You're sending messages too quickly. Please wait a moment."},
             status=429,
-            headers={{"Retry-After": str(retry_after)}},
+            headers={"Retry-After": str(retry_after)},
         )
 
     try:
         body = await request.json()
     except Exception:
         return web.json_response(
-            {{"error": "Send a valid JSON request."}},
+            {"error": "Send a valid JSON request."},
             status=400,
         )
 
     if not isinstance(body, dict):
         return web.json_response(
-            {{"error": "Invalid request body."}},
+            {"error": "Invalid request body."},
             status=400,
         )
 
@@ -186,7 +186,7 @@ async def website_chat_handler(request):
 
     if not isinstance(prompt, str):
         return web.json_response(
-            {{"error": "Message must be text."}},
+            {"error": "Message must be text."},
             status=400,
         )
 
@@ -194,7 +194,7 @@ async def website_chat_handler(request):
 
     if not prompt or len(prompt) > MAX_PROMPT_LENGTH:
         return web.json_response(
-            {{"error": "Message must contain between 1 and 1200 characters."}},
+            {"error": "Message must contain between 1 and 1200 characters."},
             status=400,
         )
 
@@ -203,7 +203,7 @@ async def website_chat_handler(request):
         or len(session_id) > 80
     ):
         return web.json_response(
-            {{"error": "Invalid conversation identifier."}},
+            {"error": "Invalid conversation identifier."},
             status=400,
         )
 
@@ -218,7 +218,7 @@ async def website_chat_handler(request):
     except Exception:
         request.app.logger.exception("Website AI request failed")
         return web.json_response(
-            {{"error": "Quasar is temporarily unavailable. Please try again."}},
+            {"error": "Quasar is temporarily unavailable. Please try again."},
             status=503,
         )
 
@@ -231,18 +231,18 @@ async def website_chat_handler(request):
             provider_errors,
         )
         return web.json_response(
-            {{"error": "Quasar is temporarily unavailable. Please try again."}},
+            {"error": "Quasar is temporarily unavailable. Please try again."},
             status=503,
         )
 
     session["history"].extend([
-        {{"role": "user", "content": prompt}},
-        {{"role": "assistant", "content": answer}},
+        {"role": "user", "content": prompt},
+        {"role": "assistant", "content": answer},
     ])
     session["history"] = session["history"][-MAX_HISTORY_MESSAGES:]
     session["updated_at"] = time.time()
 
-    return web.json_response({{
+    return web.json_response({
         "answer": answer,
         "conversationId": conversation_id,
-    }})
+    })
