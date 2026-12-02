@@ -5,6 +5,9 @@ import os
 from aiohttp import web
 
 from ai.providers import (
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    gemini_client,
     GROQ_API_KEY,
     GROQ_MODEL,
     groq_client,
@@ -263,6 +266,96 @@ async def openrouter_diagnostic_handler(request):
                 "provider": "OpenRouter",
                 "status": "failed",
                 "model": OPENROUTER_MODEL,
+                "error_type": type(error).__name__,
+                "detail": detail[:300],
+            },
+            status=502,
+            headers={"Cache-Control": "no-store"},
+        )
+
+
+
+async def gemini_diagnostic_handler(request):
+    expected_token = os.getenv("QUASAR_DIAGNOSTIC_TOKEN", "")
+    authorization = request.headers.get("Authorization", "")
+    supplied_token = authorization.removeprefix("Bearer ").strip()
+
+    if not expected_token or not supplied_token or not hmac.compare_digest(
+        supplied_token,
+        expected_token,
+    ):
+        return web.json_response(
+            {"error": "Unauthorized."},
+            status=401,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    if not GEMINI_API_KEY or gemini_client is None:
+        return web.json_response(
+            {
+                "provider": "Gemini",
+                "status": "not_configured",
+                "model": GEMINI_MODEL,
+            },
+            status=503,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    try:
+        response = await asyncio.wait_for(
+            asyncio.to_thread(
+                gemini_client.models.generate_content,
+                model=GEMINI_MODEL,
+                contents="Reply with exactly: GEMINI_OK",
+                config={"max_output_tokens": 32},
+            ),
+            timeout=25,
+        )
+
+        content = getattr(response, "text", None)
+
+        if not isinstance(content, str) or not content.strip():
+            return web.json_response(
+                {
+                    "provider": "Gemini",
+                    "status": "failed",
+                    "model": GEMINI_MODEL,
+                    "error": "Gemini returned no text content.",
+                },
+                status=502,
+                headers={"Cache-Control": "no-store"},
+            )
+
+        return web.json_response(
+            {
+                "provider": "Gemini",
+                "status": "online",
+                "model": GEMINI_MODEL,
+                "test_response": content.strip()[:100],
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    except asyncio.TimeoutError:
+        return web.json_response(
+            {
+                "provider": "Gemini",
+                "status": "failed",
+                "model": GEMINI_MODEL,
+                "error": "Request timed out after 25 seconds.",
+            },
+            status=502,
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception as error:
+        detail = str(error)
+        if GEMINI_API_KEY:
+            detail = detail.replace(GEMINI_API_KEY, "[REDACTED]")
+        return web.json_response(
+            {
+                "provider": "Gemini",
+                "status": "failed",
+                "model": GEMINI_MODEL,
                 "error_type": type(error).__name__,
                 "detail": detail[:300],
             },
