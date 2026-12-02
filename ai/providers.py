@@ -60,7 +60,7 @@ if ANTHROPIC_API_KEY:
 # MODELS
 # =========================================================
 
-GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 CLAUDE_MODEL = "claude-sonnet-4-5"
 
