@@ -4,7 +4,7 @@ import os
 
 from aiohttp import web
 
-from ai.providers import GROQ_API_KEY, GROQ_MODEL, ask_groq
+from ai.providers import GROQ_API_KEY, GROQ_MODEL, groq_client
 
 
 async def groq_diagnostic_handler(request):
@@ -22,7 +22,7 @@ async def groq_diagnostic_handler(request):
             headers={"Cache-Control": "no-store"},
         )
 
-    if not GROQ_API_KEY:
+    if not GROQ_API_KEY or groq_client is None:
         return web.json_response(
             {
                 "provider": "Groq",
@@ -34,31 +34,86 @@ async def groq_diagnostic_handler(request):
         )
 
     try:
-        answer = await asyncio.wait_for(
-            ask_groq(
-                "Reply with exactly: GROQ_OK",
-                system_prompt="You are a connectivity test. Reply with exactly: GROQ_OK",
-                max_output_tokens=16,
+        response = await asyncio.wait_for(
+            asyncio.to_thread(
+                groq_client.chat.completions.create,
+                model=GROQ_MODEL,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are a connectivity test. Reply with exactly: GROQ_OK",
+                    },
+                    {"role": "user", "content": "Reply with exactly: GROQ_OK"},
+                ],
+                max_tokens=512,
             ),
-            timeout=20,
+            timeout=25,
         )
+
+        choices = getattr(response, "choices", None) or []
+        if not choices:
+            return web.json_response(
+                {
+                    "provider": "Groq",
+                    "status": "failed",
+                    "model": GROQ_MODEL,
+                    "diagnostic": {
+                        "choice_count": 0,
+                        "response_id": getattr(response, "id", None),
+                    },
+                    "error": "Groq returned no choices.",
+                },
+                status=502,
+                headers={"Cache-Control": "no-store"},
+            )
+
+        choice = choices[0]
+        message = getattr(choice, "message", None)
+        content = getattr(message, "content", None) if message else None
+        refusal = getattr(message, "refusal", None) if message else None
+        tool_calls = getattr(message, "tool_calls", None) if message else None
+
+        diagnostic = {
+            "choice_count": len(choices),
+            "finish_reason": getattr(choice, "finish_reason", None),
+            "content_is_null": content is None,
+            "content_length": len(content) if isinstance(content, str) else None,
+            "refusal_present": bool(refusal),
+            "tool_call_count": len(tool_calls) if tool_calls else 0,
+            "response_id": getattr(response, "id", None),
+        }
+
+        if not isinstance(content, str) or not content.strip():
+            return web.json_response(
+                {
+                    "provider": "Groq",
+                    "status": "failed",
+                    "model": GROQ_MODEL,
+                    "diagnostic": diagnostic,
+                    "error": "Groq returned no text content.",
+                },
+                status=502,
+                headers={"Cache-Control": "no-store"},
+            )
 
         return web.json_response(
             {
                 "provider": "Groq",
                 "status": "online",
                 "model": GROQ_MODEL,
-                "test_response": answer.strip()[:100],
+                "test_response": content.strip()[:100],
+                "diagnostic": diagnostic,
             },
             headers={"Cache-Control": "no-store"},
         )
+
     except asyncio.TimeoutError:
         return web.json_response(
             {
                 "provider": "Groq",
                 "status": "failed",
                 "model": GROQ_MODEL,
-                "error": "Request timed out after 20 seconds.",
+                "error": "Request timed out after 25 seconds.",
             },
             status=502,
             headers={"Cache-Control": "no-store"},
