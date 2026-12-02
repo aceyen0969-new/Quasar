@@ -6,7 +6,8 @@ from pathlib import Path
 
 from aiohttp import web
 
-from ai.manager import ask_ai
+from ai.manager import ask_ai, check_provider_health
+from ai.health import get_status
 from security.bot_detector import evaluate_request
 from security.usage_guard import AI_SEMAPHORE, reserve_request
 
@@ -32,10 +33,15 @@ def _load_portfolio_knowledge():
         return {}
 
 
-def _build_website_system_prompt():
+def _build_website_system_prompt(provider_status=None):
     knowledge = _load_portfolio_knowledge()
     knowledge_context = json.dumps(
         knowledge,
+        ensure_ascii=False,
+        indent=2,
+    )
+    provider_context = json.dumps(
+        provider_status or {},
         ensure_ascii=False,
         indent=2,
     )
@@ -50,6 +56,22 @@ You have two roles:
 PORTFOLIO KNOWLEDGE
 The following structured data is the current source of truth about Ace's projects, skills, technologies, and learning progress:
 {knowledge_context}
+
+AI PROVIDER ARCHITECTURE
+Quasar's configured fallback order is Gemini, Claude, OpenRouter, then Groq.
+These are separate AI provider integrations used by the Quasar assistant.
+The live provider status snapshot is:
+{provider_context}
+
+Provider status meanings:
+- online: a real connectivity request succeeded or the provider recently completed a request.
+- offline: a real request failed or timed out and the provider is in cooldown.
+- not_configured: the required provider credentials are not present.
+- unknown: the provider has not yet been checked in this process.
+
+When asked which AI providers Quasar supports, explain the full configured fallback architecture, not only the provider that generated the current answer.
+Never claim every provider is online just because it is integrated. Use the live status snapshot to distinguish configured providers from currently available providers.
+Do not expose credentials, raw provider errors, or internal implementation details.
 
 KNOWLEDGE RULES
 - A technology in tech_stack with status "actively_used" is part of the technology stack and is used in the listed projects.
@@ -264,6 +286,9 @@ async def website_chat_handler(request):
         )
 
     try:
+        await check_provider_health()
+        system_prompt = _build_website_system_prompt(get_status())
+
         result = await ask_ai(
             prompt,
             history=session["history"],
