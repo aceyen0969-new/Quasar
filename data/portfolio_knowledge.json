@@ -139,5 +139,37 @@
         "Render"
       ]
     }
-  ]
+  ],
+  "ai_provider_architecture": {
+    "fallback_order": [
+      "Gemini",
+      "Claude",
+      "OpenRouter",
+      "Groq"
+    ],
+    "purpose": "Quasar can route requests across these integrated AI providers when earlier providers are unavailable.",
+    "status_rule": "Integration does not guarantee live availability. Use the runtime provider health snapshot to report online, offline, not_configured, or unknown accurately.",
+    "providers": [
+      {
+        "name": "Google Gemini",
+        "service": "Gemini API",
+        "role": "Primary provider"
+      },
+      {
+        "name": "Anthropic Claude",
+        "service": "Anthropic API",
+        "role": "Fallback provider"
+      },
+      {
+        "name": "OpenRouter",
+        "service": "OpenRouter API",
+        "role": "Fallback provider"
+      },
+      {
+        "name": "Groq",
+        "service": "Groq API",
+        "role": "Fallback provider"
+      }
+    ]
+  }
 }
