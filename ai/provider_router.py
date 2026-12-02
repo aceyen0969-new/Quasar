@@ -6,7 +6,6 @@ import re
 from ai.providers import (
     ask_groq_json,
     ask_gemini_json,
-    ask_claude_json,
     ask_openrouter_json,
 )
 
@@ -18,10 +17,9 @@ from ai.health import (
 
 
 PROVIDERS = [
-    ("Groq", "ask_groq_json", 10),
-    ("Gemini", "ask_gemini_json", 8),
-    ("Claude", "ask_claude_json", 10),
+    ("Gemini", "ask_gemini_json", 10),
     ("OpenRouter", "ask_openrouter_json", 10),
+    ("Groq", "ask_groq_json", 10),
 ]
 
 PROVIDER_COOLDOWN = 30
