@@ -35,7 +35,7 @@ The following environment variables can override the defaults:
 | QUASAR_MAX_CONCURRENT_AI_REQUESTS | 3 | Maximum concurrent public AI calls |
 | QUASAR_BOT_ENFORCEMENT | monitor | monitor or enforce |
 
-The public chat also uses an output cap of 512 tokens per provider attempt and retains at most 8 history messages.
+The public chat also uses an output cap of 512 tokens per provider attempt and retains at most 8 history messages. The daily estimate reserves the output cap for each possible provider attempt.
 
 Token usage is estimated from character count and includes a 512-token output reservation per request. It is a protective budget estimate, not the provider's exact billing measurement.
 
