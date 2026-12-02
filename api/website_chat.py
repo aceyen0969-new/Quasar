@@ -58,7 +58,7 @@ The following structured data is the current source of truth about Ace's project
 {knowledge_context}
 
 AI PROVIDER ARCHITECTURE
-Quasar's configured fallback order is Gemini, Claude, OpenRouter, then Groq.
+Quasar's active fallback order is Gemini, OpenRouter, then Groq. Claude remains integrated in the codebase but is temporarily excluded from active fallback routing.
 These are separate AI provider integrations used by the Quasar assistant.
 The live provider status snapshot is:
 {provider_context}
