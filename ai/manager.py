@@ -87,7 +87,12 @@ the same assistant throughout.
 """
 
 
-async def ask_ai(prompt, history=None, system_prompt=None):
+async def ask_ai(
+    prompt,
+    history=None,
+    system_prompt=None,
+    max_output_tokens=None,
+):
     global gemini_quota_reset_time
 
     if history is None:
@@ -140,9 +145,17 @@ async def ask_ai(prompt, history=None, system_prompt=None):
         print(f"Timeout: {timeout} seconds")
 
         try:
+            provider_kwargs = {}
+
+            if system_prompt is not None:
+                provider_kwargs["system_prompt"] = system_prompt
+
+            if max_output_tokens is not None:
+                provider_kwargs["max_output_tokens"] = max_output_tokens
+
             provider_call = (
-                provider_function(full_prompt, system_prompt=system_prompt)
-                if system_prompt
+                provider_function(full_prompt, **provider_kwargs)
+                if provider_kwargs
                 else provider_function(full_prompt)
             )
 
