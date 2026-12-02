@@ -38,7 +38,13 @@ def estimate_tokens(text):
     return max(1, (len(text) + 3) // 4)
 
 
-def reserve_request(prompt, history, system_prompt, now=None):
+def reserve_request(
+    prompt,
+    history,
+    system_prompt,
+    max_output_tokens=512,
+    now=None,
+):
     global DAILY_REQUESTS
     global DAILY_ESTIMATED_TOKENS
 
@@ -60,13 +66,20 @@ def reserve_request(prompt, history, system_prompt, now=None):
         1,
         int(os.getenv("QUASAR_DAILY_TOKEN_BUDGET", "150000")),
     )
+    provider_attempts = max(
+        1,
+        int(os.getenv("QUASAR_MAX_PROVIDER_ATTEMPTS", "4")),
+    )
 
     input_text = system_prompt + prompt + "".join(
         item.get("content", "")
         for item in history
         if isinstance(item, dict)
     )
-    estimated_tokens = estimate_tokens(input_text) + 512
+    estimated_tokens = (
+        estimate_tokens(input_text)
+        + max_output_tokens * provider_attempts
+    )
 
     if len(GLOBAL_REQUESTS) >= global_limit:
         return False, "global_rate_limit"
