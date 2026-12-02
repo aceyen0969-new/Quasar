@@ -59,7 +59,7 @@ class TestSecurityEngine(unittest.TestCase):
         )
 
         self.assertTrue(allowed)
-        self.assertGreaterEqual(details["estimated_tokens"], 514)
+        self.assertGreaterEqual(details["estimated_tokens"], 2050)
 
 
 if __name__ == "__main__":
