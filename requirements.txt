@@ -6,3 +6,4 @@ groq
 anthropic
 better-profanity
 aiohttp
+-e .
