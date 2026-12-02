@@ -285,6 +285,8 @@ async def website_chat_handler(request):
             headers={"Retry-After": "60"},
         )
 
+    provider_started_at = time.monotonic()
+
     try:
         await check_provider_health()
         system_prompt = _build_website_system_prompt(get_status())
@@ -294,6 +296,12 @@ async def website_chat_handler(request):
             history=session["history"],
             system_prompt=system_prompt,
             max_output_tokens=MAX_OUTPUT_TOKENS,
+        )
+
+        request.app.logger.info(
+            "Public chat provider selected: provider=%s duration_ms=%s",
+            result.get("provider") or "none",
+            int((time.monotonic() - provider_started_at) * 1000),
         )
     except Exception:
         request.app.logger.exception("Website AI request failed")
