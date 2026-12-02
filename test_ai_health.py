@@ -16,6 +16,7 @@ class TestAIHealth(unittest.TestCase):
             provider["status"] = "unknown"
             provider["available"] = False
             provider["retry_at"] = 0
+            provider["configured"] = None
 
     def tearDown(self):
         health.providers.clear()
@@ -93,6 +94,18 @@ class TestAIHealth(unittest.TestCase):
         self.assertEqual(
             health.get_ai_status(),
             "offline",
+        )
+
+    def test_not_configured_provider_is_never_available(self):
+        health.mark_not_configured("Claude")
+
+        self.assertFalse(health.is_available("Claude"))
+        self.assertEqual(
+            health.get_status()["Claude"]["status"],
+            "not_configured",
+        )
+        self.assertFalse(
+            health.get_status()["Claude"]["configured"]
         )
 
     def test_unknown_provider_name_is_handled_safely(self):
